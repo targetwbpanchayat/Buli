@@ -6,7 +6,9 @@ import { BuliLogo } from './components/BuliLogo';
 import { Dashboard } from './components/Dashboard';
 import { LanguageDirectory } from './components/LanguageDirectory';
 import { LessonWorkspace } from './components/LessonWorkspace';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { PracticeArena } from './components/PracticeArena';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { VoiceAssistant } from './components/VoiceAssistant';
 import { DEFAULT_LANGUAGE_ID, getLanguageById, LANGUAGES } from './data/languages';
 import { ADMIN_EMAIL, auth, googleProvider } from './firebase';
@@ -417,6 +419,8 @@ function BuliApp() {
               <span className="text-[#0F4C5C]">🏆 {toBnNumber(progress.xp)}</span>
             </span>
 
+            <PWAInstallButton />
+
             <button
               type="button"
               onClick={() => {
@@ -571,6 +575,9 @@ function BuliApp() {
           );
         })}
       </nav>
+
+      {/* Offline Connectivity Notice */}
+      <OfflineIndicator />
 
       {/* Bengali Toast */}
       {toast && (
