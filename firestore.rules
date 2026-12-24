@@ -1,0 +1,272 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'royraj7637@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'username', 'role', 'selectedLanguageId',
+          'totalXp', 'streak', 'trophyCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        (!('username' in data) || (data.username is string && data.username.size() <= 64)) &&
+        (data.role == 'user' || data.role == 'admin') &&
+        (!('selectedLanguageId' in data) || (data.selectedLanguageId is string && data.selectedLanguageId.size() <= 48 && data.selectedLanguageId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+        (!('totalXp' in data) || (data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000)) &&
+        (!('streak' in data) || (data.streak is int && data.streak >= 0 && data.streak <= 100000)) &&
+        (!('trophyCount' in data) || (data.trophyCount is int && data.trophyCount >= 0 && data.trophyCount <= 100)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'linkedUsername', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+        (!('linkedUsername' in data) || (data.linkedUsername is string && data.linkedUsername.size() <= 64)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProgressDoc(data) {
+      return data.keys().hasAll([
+          'uid', 'xp', 'streak', 'longestStreak', 'dailyGoalXp', 'todayXp',
+          'voiceSessionsCount', 'completedLessonIds', 'completedQuizIds',
+          'cards', 'mistakes', 'testHistory', 'dailyLogs',
+          'unlockedTrophies', 'claimedGiftDates', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'xp', 'streak', 'longestStreak', 'lastActiveDate', 'dailyGoalXp',
+          'todayXp', 'voiceSessionsCount', 'selectedLanguageId', 'completedLessonIds',
+          'completedQuizIds', 'cards', 'mistakes', 'testHistory', 'dailyLogs',
+          'unlockedTrophies', 'claimedGiftDates', 'lastLocation', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.streak is int && data.streak >= 0 && data.streak <= 100000 &&
+        data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 100000 &&
+        (!('lastActiveDate' in data) || data.lastActiveDate == null || (data.lastActiveDate is string && data.lastActiveDate.size() <= 16)) &&
+        data.dailyGoalXp is int && data.dailyGoalXp >= 10 && data.dailyGoalXp <= 2000 &&
+        data.todayXp is int && data.todayXp >= 0 && data.todayXp <= 100000 &&
+        data.voiceSessionsCount is int && data.voiceSessionsCount >= 0 && data.voiceSessionsCount <= 1000000 &&
+        (!('selectedLanguageId' in data) || (data.selectedLanguageId is string && data.selectedLanguageId.size() <= 48)) &&
+        data.completedLessonIds is list && data.completedLessonIds.size() <= 450 &&
+        (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string) &&
+        data.completedQuizIds is list && data.completedQuizIds.size() <= 1200 &&
+        (data.completedQuizIds.size() == 0 || data.completedQuizIds[0] is string) &&
+        data.cards is map &&
+        data.mistakes is list && data.mistakes.size() <= 80 &&
+        (data.mistakes.size() == 0 || data.mistakes[0] is map) &&
+        data.testHistory is list && data.testHistory.size() <= 120 &&
+        (data.testHistory.size() == 0 || data.testHistory[0] is map) &&
+        data.dailyLogs is map &&
+        data.unlockedTrophies is map &&
+        data.claimedGiftDates is list && data.claimedGiftDates.size() <= 365 &&
+        (data.claimedGiftDates.size() == 0 || data.claimedGiftDates[0] is string) &&
+        (!('lastLocation' in data) || data.lastLocation == null || data.lastLocation is map) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDailyAchievement(data, dateKey) {
+      return data.keys().hasAll([
+          'uid', 'dateKey', 'xpEarned', 'lessonsDone', 'testsDone',
+          'voiceDone', 'giftClaimed', 'giftBonusXp', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'dateKey', 'xpEarned', 'lessonsDone', 'testsDone',
+          'voiceDone', 'giftClaimed', 'giftBonusXp', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.dateKey == dateKey &&
+        isValidDateKey(data.dateKey) &&
+        data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 100000 &&
+        data.lessonsDone is int && data.lessonsDone >= 0 && data.lessonsDone <= 1000 &&
+        data.testsDone is int && data.testsDone >= 0 && data.testsDone <= 1000 &&
+        data.voiceDone is int && data.voiceDone >= 0 && data.voiceDone <= 1000 &&
+        data.giftClaimed is bool &&
+        data.giftBonusXp is int && data.giftBonusXp >= 0 && data.giftBonusXp <= 500 &&
+        data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) &&
+        isAdmin() &&
+        isValidAdminRecord(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(userId) &&
+        isEmailVerified() &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'user' || isAdmin());
+
+      allow update: if isValidId(userId) &&
+        isEmailVerified() &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'username', 'selectedLanguageId',
+              'totalXp', 'streak', 'trophyCount', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'username', 'role', 'selectedLanguageId',
+              'totalXp', 'streak', 'trophyCount', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isValidId(userId) &&
+          docId == 'info' &&
+          isEmailVerified() &&
+          isValidPrivateInfo(incoming()) &&
+          incoming().uid == userId &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          docId == 'info' &&
+          isEmailVerified() &&
+          isValidPrivateInfo(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'linkedUsername', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && docId == 'info' && isAdmin();
+      }
+
+      match /progress/{docId} {
+        allow get: if isValidId(userId) && docId == 'main' && (isOwner(userId) || isAdmin());
+        allow list: if false;
+
+        allow create: if isValidId(userId) &&
+          docId == 'main' &&
+          isEmailVerified() &&
+          isValidProgressDoc(incoming()) &&
+          incoming().uid == userId &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          docId == 'main' &&
+          isEmailVerified() &&
+          isValidProgressDoc(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().updatedAt == request.time &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'xp', 'streak', 'longestStreak', 'lastActiveDate', 'dailyGoalXp',
+            'todayXp', 'voiceSessionsCount', 'selectedLanguageId',
+            'completedLessonIds', 'completedQuizIds', 'cards', 'mistakes',
+            'testHistory', 'dailyLogs', 'unlockedTrophies', 'claimedGiftDates',
+            'lastLocation', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && docId == 'main' && isAdmin();
+      }
+
+      match /dailyAchievements/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isAdmin() || (isOwner(userId) && resource.data.uid == request.auth.uid));
+
+        allow create: if isValidId(userId) &&
+          isValidDateKey(dateKey) &&
+          isEmailVerified() &&
+          isValidDailyAchievement(incoming(), dateKey) &&
+          incoming().uid == userId &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().updatedAt == request.time;
+
+        allow update: if isValidId(userId) &&
+          isValidDateKey(dateKey) &&
+          isEmailVerified() &&
+          isValidDailyAchievement(incoming(), dateKey) &&
+          incoming().uid == existing().uid &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().updatedAt == request.time &&
+          (isOwner(userId) || isAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'xpEarned', 'lessonsDone', 'testsDone', 'voiceDone',
+            'giftClaimed', 'giftBonusXp', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidDateKey(dateKey) && isAdmin();
+      }
+    }
+  }
+}

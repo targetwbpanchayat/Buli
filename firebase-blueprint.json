@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server/verified admin allowlist record for Firestore RBAC.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII learner summary stored at /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "username": { "type": "string", "maxLength": 64 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "selectedLanguageId": { "type": "string", "maxLength": 48, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "totalXp": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "trophyCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "PII-isolated private record stored at /users/{userId}/private/info.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "linkedUsername": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "UserProgressDoc": {
+      "title": "UserProgressDoc",
+      "description": "Synced learner progress document stored at /users/{userId}/progress/main.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "xp": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "lastActiveDate": { "type": "string", "maxLength": 16 },
+        "dailyGoalXp": { "type": "integer" },
+        "todayXp": { "type": "integer" },
+        "voiceSessionsCount": { "type": "integer" },
+        "selectedLanguageId": { "type": "string", "maxLength": 48 },
+        "completedLessonIds": { "type": "array" },
+        "completedQuizIds": { "type": "array" },
+        "cards": { "type": "object" },
+        "mistakes": { "type": "array" },
+        "testHistory": { "type": "array" },
+        "dailyLogs": { "type": "object" },
+        "unlockedTrophies": { "type": "object" },
+        "claimedGiftDates": { "type": "array" },
+        "lastLocation": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "xp", "streak", "longestStreak", "dailyGoalXp", "todayXp", "voiceSessionsCount", "completedLessonIds", "completedQuizIds", "cards", "mistakes", "testHistory", "dailyLogs", "unlockedTrophies", "claimedGiftDates", "updatedAt"]
+    },
+    "DailyAchievement": {
+      "title": "DailyAchievement",
+      "description": "Daily achievement & gift box log at /users/{userId}/dailyAchievements/{dateKey}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "xpEarned": { "type": "integer" },
+        "lessonsDone": { "type": "integer" },
+        "testsDone": { "type": "integer" },
+        "voiceDone": { "type": "integer" },
+        "giftClaimed": { "type": "boolean" },
+        "giftBonusXp": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "dateKey", "xpEarned", "lessonsDone", "testsDone", "voiceDone", "giftClaimed", "giftBonusXp", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Verified admin allowlist documents."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public non-PII learner summary."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "PII-isolated private user details (docId: info)."
+    },
+    "/users/{userId}/progress/{docId}": {
+      "schema": { "$ref": "#/entities/UserProgressDoc" },
+      "description": "Learner progress and SRS history (docId: main)."
+    },
+    "/users/{userId}/dailyAchievements/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyAchievement" },
+      "description": "Daily task counts and gift box claim status."
+    }
+  }
+}

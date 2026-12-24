@@ -1,0 +1,6 @@
+{
+  "name": "ভারত ভাষা শিক্ষা",
+  "description": "বাঙালি শিক্ষার্থীদের জন্য ভারতীয় ভাষা ও ইংরেজি শেখার ভয়েস-চালিত অ্যাপ।",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
