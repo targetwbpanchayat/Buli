@@ -93,8 +93,10 @@ export const AccountHub: React.FC<AccountHubProps> = ({
 
   useEffect(() => {
     fetch('/api/auth/status')
-      .then((r) => r.json())
-      .then((d: { adminClaimRequired?: boolean }) => setAdminClaimRequired(Boolean(d.adminClaimRequired)))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { adminClaimRequired?: boolean } | null) => {
+        if (d) setAdminClaimRequired(Boolean(d.adminClaimRequired));
+      })
       .catch(() => undefined);
   }, []);
 
